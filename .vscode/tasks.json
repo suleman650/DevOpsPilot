@@ -1,0 +1,23 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run DevOpsPilot Flutter Web",
+			"type": "shell",
+			"command": "${env:USERPROFILE}\\Dev\\flutter\\bin\\flutter.bat",
+			"args": [
+				"run",
+				"-d",
+				"chrome",
+				"--web-port",
+				"8080"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}\\mobile"
+			},
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

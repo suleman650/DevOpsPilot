@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - products
+          - users
+          - orders
+    steps:
+      # Check out the repository so the service files are available to the job.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Install Node.js 20 and cache npm packages using this service's lockfile.
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: services/${{ matrix.service }}/package-lock.json
+
+      # Install the exact dependency versions recorded in the service lockfile.
+      - name: Install dependencies
+        run: npm ci
+        working-directory: services/${{ matrix.service }}
+
+      # Run the service's Jest test suite.
+      - name: Run tests
+        run: npm test
+        working-directory: services/${{ matrix.service }}
+
+  build-images:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - products
+          - users
+          - orders
+    steps:
+      # Check out the repository to provide the Docker build context.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Build the service image locally; this workflow intentionally does not push it.
+      - name: Build Docker image
+        run: >-
+          docker build
+          --file services/${{ matrix.service }}/Dockerfile
+          --tag devopspilot/${{ matrix.service }}:ci
+          services/${{ matrix.service }}
