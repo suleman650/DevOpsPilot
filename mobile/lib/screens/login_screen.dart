@@ -1,11 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_role.dart';
 import '../providers/devops_provider.dart';
+import '../widgets/theme_toggle_button.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    required this.isDarkMode,
+    required this.onToggleTheme,
+    super.key,
+  });
+
+  final bool isDarkMode;
+  final VoidCallback onToggleTheme;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -48,6 +56,13 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ThemeToggleButton(
+                      isDarkMode: widget.isDarkMode,
+                      onPressed: widget.onToggleTheme,
+                    ),
+                  ),
                   Container(
                     width: 64,
                     height: 64,

@@ -1,21 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/deployment.dart';
 import '../providers/devops_provider.dart';
 import '../widgets/confirm_action_dialog.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/error_state.dart';
 import '../widgets/formatters.dart';
-import '../widgets/status_badge.dart';
+import '../widgets/loading_skeleton.dart';
+import '../widgets/status_chip.dart';
+import '../theme/status_colors.dart';
 
 class DeploymentsScreen extends StatelessWidget {
   const DeploymentsScreen({super.key});
 
-  Color _colorFor(DeploymentStatus status) => switch (status) {
-        DeploymentStatus.succeeded => const Color(0xFF16845B),
-        DeploymentStatus.inProgress => const Color(0xFF2563EB),
-        DeploymentStatus.failed => const Color(0xFFDC4242),
-        DeploymentStatus.rolledBack => const Color(0xFF7C3AED),
+  StatusTone _toneFor(DeploymentStatus status) => switch (status) {
+        DeploymentStatus.succeeded => StatusTone.success,
+        DeploymentStatus.inProgress => StatusTone.running,
+        DeploymentStatus.failed => StatusTone.failed,
+        DeploymentStatus.rolledBack => StatusTone.pending,
       };
 
   @override
@@ -35,7 +38,15 @@ class DeploymentsScreen extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 12),
-              if (provider.deployments.isEmpty)
+              if (provider.deployments.isEmpty && provider.isLoading)
+                const LoadingSkeleton()
+              else if (provider.deployments.isEmpty &&
+                  provider.errorMessage != null)
+                ErrorState(
+                  message: provider.errorMessage!,
+                  onRetry: provider.refresh,
+                )
+              else if (provider.deployments.isEmpty)
                 const EmptyState(message: 'No deployments to show.')
               else
                 ...provider.deployments.map(
@@ -75,9 +86,9 @@ class DeploymentsScreen extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              StatusBadge(
+                              StatusChip(
                                 label: deployment.status.label,
-                                color: _colorFor(deployment.status),
+                                tone: _toneFor(deployment.status),
                               ),
                             ],
                           ),

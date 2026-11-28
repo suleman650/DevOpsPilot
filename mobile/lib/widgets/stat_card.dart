@@ -1,23 +1,27 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-class MetricCard extends StatelessWidget {
-  const MetricCard({
+import '../theme/status_colors.dart';
+
+class StatCard extends StatelessWidget {
+  const StatCard({
     required this.label,
     required this.value,
     required this.icon,
-    required this.color,
+    this.tone = StatusTone.info,
     super.key,
   });
 
   final String label;
   final String value;
   final IconData icon;
-  final Color color;
+  final StatusTone tone;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<StatusColors>()!;
+    final color = colors.forTone(tone);
     return SizedBox(
-      width: 150,
+      width: 158,
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -29,11 +33,16 @@ class MetricCard extends StatelessWidget {
               Text(
                 value,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
               ),
               const SizedBox(height: 2),
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
             ],
           ),
         ),

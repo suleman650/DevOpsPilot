@@ -19,7 +19,7 @@ example. For an Android emulator, use the host machine's emulator address (for
 example `http://10.0.2.2:3002`); for a physical device, use an address reachable
 on its network.
 
-Install Flutter 3.27 or newer, then from this directory run:
+Install Flutter 3.47 or newer, then from this directory run:
 
 ```sh
 flutter create --project-name devopspilot_app --platforms android,ios,web .
@@ -30,25 +30,18 @@ flutter run
 The `flutter create` step generates native and web runner files if they are not
 already present.
 
-## Expected API contract
+## API contract
 
-All paths are relative to `apiBaseUrl`. Authenticated requests send
+The REST API paths, JSON models, authentication, and role permissions are
+defined in [`docs/api-contract.md`](../docs/api-contract.md). All paths are
+relative to `apiBaseUrl`; authenticated requests send
 `Authorization: Bearer <JWT>`.
 
-- `POST /users/login`: `{ "email": "...", "password": "..." }`; returns
-  `{ "token": "...", "user": { "id": 1, "email": "...", "role": "admin" } }`.
-- `GET /users/me`: returns `{ "user": { "id": 1, "email": "...", "role": "viewer" } }`
-  and is used to restore a saved session.
-- `GET /pipelines`, `/deployments`, `/services/health`, `/alerts`, and `/logs`:
-  return arrays whose fields match the mobile models.
-- `POST /pipelines/{id}/retry` and `POST /deployments/{id}/rollback`: return an
-  optional `{ "message": "..." }`.
-
-The existing Users service supports the login and session routes. The current
-backend does not yet expose the pipeline, deployment, service-health, alert, or
-log gateway routes, so those require a gateway/backend implementation before
-those screens can load successfully. API and configuration failures are shown
-in the app, and users can retry data loading.
+The existing Users service does not yet expose the complete monitoring API, so
+the pipeline, deployment, service-health, alert, and log routes require a
+gateway/backend implementation before those screens can load successfully.
+API and configuration failures are shown in the app, and users can retry data
+loading.
 
 ## Roles and actions
 

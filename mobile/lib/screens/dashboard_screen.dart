@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/pipeline.dart';
@@ -6,9 +6,12 @@ import '../models/service_health.dart';
 import '../providers/devops_provider.dart';
 import '../widgets/confirm_action_dialog.dart';
 import '../widgets/empty_state.dart';
-import '../widgets/metric_card.dart';
+import '../widgets/error_state.dart';
+import '../widgets/loading_skeleton.dart';
 import '../widgets/pipeline_card.dart';
 import '../widgets/section_heading.dart';
+import '../widgets/stat_card.dart';
+import '../theme/status_colors.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -45,50 +48,60 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               if (provider.isLoading && provider.pipelines.isEmpty)
-                const LinearProgressIndicator(),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  MetricCard(
-                    label: 'Pipelines',
-                    value: '${provider.pipelines.length}',
-                    icon: Icons.account_tree_outlined,
-                    color: const Color(0xFF2563EB),
-                  ),
-                  MetricCard(
-                    label: 'Services healthy',
-                    value: '$healthyServices/${provider.services.length}',
-                    icon: Icons.favorite_border,
-                    color: const Color(0xFF16845B),
-                  ),
-                  MetricCard(
-                    label: 'Active alerts',
-                    value: '${provider.alerts.length}',
-                    icon: Icons.notifications_active_outlined,
-                    color: const Color(0xFFCA7A14),
-                  ),
-                ],
-              ),
-              const SectionHeading('Recent pipelines'),
-              if (provider.pipelines.isEmpty && !provider.isLoading)
-                const EmptyState(message: 'No pipeline activity to show yet.')
-              else
-                ...provider.pipelines.map(
-                  (pipeline) => PipelineCard(
-                    pipeline: pipeline,
-                    canRetry: provider.isAdmin && !provider.isLoading,
-                    onRetry: () => _retryPipeline(context, pipeline),
-                  ),
+                const LoadingSkeleton()
+              else ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 0,
+                  children: [
+                    StatCard(
+                      label: 'Pipelines',
+                      value: '${provider.pipelines.length}',
+                      icon: Icons.account_tree_outlined,
+                      tone: StatusTone.info,
+                    ),
+                    StatCard(
+                      label: 'Services healthy',
+                      value: '$healthyServices/${provider.services.length}',
+                      icon: Icons.favorite_border,
+                      tone: StatusTone.success,
+                    ),
+                    StatCard(
+                      label: 'Active alerts',
+                      value: '${provider.alerts.where((alert) => !alert.acknowledged).length}',
+                      icon: Icons.notifications_active_outlined,
+                      tone: StatusTone.warning,
+                    ),
+                  ],
                 ),
-              if (runningPipelines > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    '$runningPipelines pipeline${runningPipelines == 1 ? '' : 's'} currently running',
-                    style: Theme.of(context).textTheme.bodySmall,
+                const SectionHeading('Recent pipelines'),
+                if (provider.pipelines.isEmpty &&
+                    provider.errorMessage != null)
+                  ErrorState(
+                    message: provider.errorMessage!,
+                    onRetry: provider.refresh,
+                  )
+                else if (provider.pipelines.isEmpty)
+                  const EmptyState(
+                    message: 'No pipeline activity to show yet.',
+                  )
+                else
+                  ...provider.pipelines.map(
+                    (pipeline) => PipelineCard(
+                      pipeline: pipeline,
+                      canRetry: provider.isAdmin && !provider.isLoading,
+                      onRetry: () => _retryPipeline(context, pipeline),
+                    ),
                   ),
-                ),
+                if (runningPipelines > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '$runningPipelines pipeline${runningPipelines == 1 ? '' : 's'} currently running',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+              ],
             ],
           ),
         );

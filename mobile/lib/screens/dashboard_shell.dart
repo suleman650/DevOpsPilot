@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_role.dart';
 import '../providers/devops_provider.dart';
+import '../widgets/theme_toggle_button.dart';
 import 'alerts_screen.dart';
 import 'dashboard_screen.dart';
 import 'deployments_screen.dart';
@@ -10,7 +11,14 @@ import 'logs_screen.dart';
 import 'service_health_screen.dart';
 
 class DashboardShell extends StatefulWidget {
-  const DashboardShell({super.key});
+  const DashboardShell({
+    required this.isDarkMode,
+    required this.onToggleTheme,
+    super.key,
+  });
+
+  final bool isDarkMode;
+  final VoidCallback onToggleTheme;
 
   @override
   State<DashboardShell> createState() => _DashboardShellState();
@@ -18,14 +26,6 @@ class DashboardShell extends StatefulWidget {
 
 class _DashboardShellState extends State<DashboardShell> {
   int _selectedIndex = 0;
-
-  static const _titles = [
-    'Dashboard',
-    'Deployments',
-    'Service health',
-    'Alerts',
-    'Logs',
-  ];
 
   static const _screens = [
     DashboardScreen(),
@@ -35,18 +35,47 @@ class _DashboardShellState extends State<DashboardShell> {
     LogsScreen(),
   ];
 
+  static const _navigationDestinations = [
+    _ShellDestination(
+      label: 'Dashboard',
+      icon: Icons.dashboard_outlined,
+      selectedIcon: Icons.dashboard,
+    ),
+    _ShellDestination(
+      label: 'Deployments',
+      icon: Icons.history,
+      selectedIcon: Icons.history,
+    ),
+    _ShellDestination(
+      label: 'Health',
+      icon: Icons.monitor_heart_outlined,
+      selectedIcon: Icons.monitor_heart,
+    ),
+    _ShellDestination(
+      label: 'Alerts',
+      icon: Icons.notifications_none,
+      selectedIcon: Icons.notifications,
+    ),
+    _ShellDestination(
+      label: 'Logs',
+      icon: Icons.article_outlined,
+      selectedIcon: Icons.article,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DevOpsProvider>();
-    final roleLabel = provider.role?.label ?? '';
+    final wideLayout = MediaQuery.sizeOf(context).width >= 840;
+    final roleLabel = provider.role?.label ?? 'Viewer';
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_selectedIndex]),
+        title: const Text('DevOpsPilot'),
         actions: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Center(
               child: Chip(
                 avatar: const Icon(Icons.person_outline, size: 18),
                 label: Text(
@@ -56,81 +85,94 @@ class _DashboardShellState extends State<DashboardShell> {
               ),
             ),
           ),
+          ThemeToggleButton(
+            isDarkMode: widget.isDarkMode,
+            onPressed: widget.onToggleTheme,
+          ),
           IconButton(
-            tooltip: 'Refresh monitoring data',
-            onPressed: provider.isLoading ? null : provider.refresh,
-            icon: const Icon(Icons.refresh),
+            tooltip: 'Sign out',
+            onPressed:
+                provider.isLoading ? null : () => provider.signOut(),
+            icon: const Icon(Icons.logout),
           ),
-          PopupMenuButton<String>(
-            tooltip: 'Account options',
-            onSelected: (value) {
-              if (value == 'signOut') {
-                provider.signOut();
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: 'signOut',
-                child: Text('Sign out'),
-              ),
-            ],
-          ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 8),
         ],
       ),
-      body: Column(
+      body: Row(
         children: [
-          if (provider.isLoading) const LinearProgressIndicator(minHeight: 2),
-          if (provider.errorMessage != null)
-            MaterialBanner(
-              content: Text(provider.errorMessage!),
-              actions: [
-                TextButton(
-                  onPressed: provider.isLoading ? null : provider.refresh,
-                  child: const Text('Retry'),
+          if (wideLayout) ...[
+            NavigationRail(
+              selectedIndex: _selectedIndex,
+              labelType: NavigationRailLabelType.all,
+              onDestinationSelected: _selectTab,
+              destinations: [
+                for (final destination in _navigationDestinations)
+                  NavigationRailDestination(
+                    icon: Icon(destination.icon),
+                    selectedIcon: Icon(destination.selectedIcon),
+                    label: Text(destination.label),
+                  ),
+              ],
+            ),
+            const VerticalDivider(width: 1),
+          ],
+          Expanded(
+            child: Column(
+              children: [
+                if (provider.isLoading)
+                  const LinearProgressIndicator(minHeight: 2),
+                if (provider.errorMessage != null)
+                  MaterialBanner(
+                    content: Text(provider.errorMessage!),
+                    actions: [
+                      TextButton(
+                        onPressed:
+                            provider.isLoading ? null : provider.refresh,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                Expanded(
+                  child: IndexedStack(
+                    index: _selectedIndex,
+                    children: _screens,
+                  ),
                 ),
               ],
             ),
-          Expanded(
-            child: IndexedStack(
-              index: _selectedIndex,
-              children: _screens,
+          ),
+        ],
+      ),
+      bottomNavigationBar: wideLayout
+          ? null
+          : NavigationBar(
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: _selectTab,
+              destinations: [
+                for (final destination in _navigationDestinations)
+                  NavigationDestination(
+                    icon: Icon(destination.icon),
+                    selectedIcon: Icon(destination.selectedIcon),
+                    label: destination.label,
+                  ),
+              ],
             ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Dashboard',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.history),
-            label: 'Deployments',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.monitor_heart_outlined),
-            selectedIcon: Icon(Icons.monitor_heart),
-            label: 'Services',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.notifications_none),
-            selectedIcon: Icon(Icons.notifications),
-            label: 'Alerts',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.article_outlined),
-            selectedIcon: Icon(Icons.article),
-            label: 'Logs',
-          ),
-        ],
-      ),
     );
   }
+
+  void _selectTab(int index) {
+    setState(() => _selectedIndex = index);
+  }
+}
+
+class _ShellDestination {
+  const _ShellDestination({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
 }

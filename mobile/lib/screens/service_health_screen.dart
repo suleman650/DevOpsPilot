@@ -1,19 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/service_health.dart';
 import '../providers/devops_provider.dart';
+import '../theme/status_colors.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/error_state.dart';
 import '../widgets/formatters.dart';
-import '../widgets/status_badge.dart';
+import '../widgets/loading_skeleton.dart';
+import '../widgets/status_chip.dart';
 
 class ServiceHealthScreen extends StatelessWidget {
   const ServiceHealthScreen({super.key});
 
-  Color _colorFor(ServiceStatus status) => switch (status) {
-        ServiceStatus.healthy => const Color(0xFF16845B),
-        ServiceStatus.degraded => const Color(0xFFCA7A14),
-        ServiceStatus.down => const Color(0xFFDC4242),
+  StatusTone _toneFor(ServiceStatus status) => switch (status) {
+        ServiceStatus.healthy => StatusTone.success,
+        ServiceStatus.degraded => StatusTone.warning,
+        ServiceStatus.down => StatusTone.failed,
       };
 
   @override
@@ -33,7 +36,15 @@ class ServiceHealthScreen extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 12),
-              if (provider.services.isEmpty)
+              if (provider.services.isEmpty && provider.isLoading)
+                const LoadingSkeleton()
+              else if (provider.services.isEmpty &&
+                  provider.errorMessage != null)
+                ErrorState(
+                  message: provider.errorMessage!,
+                  onRetry: provider.refresh,
+                )
+              else if (provider.services.isEmpty)
                 const EmptyState(message: 'No service health data to show.')
               else
                 ...provider.services.map(
@@ -54,9 +65,9 @@ class ServiceHealthScreen extends StatelessWidget {
                                       ?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ),
-                              StatusBadge(
+                              StatusChip(
                                 label: service.status.label,
-                                color: _colorFor(service.status),
+                                tone: _toneFor(service.status),
                               ),
                             ],
                           ),

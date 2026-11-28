@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/pipeline.dart';
+import '../theme/status_colors.dart';
 import 'formatters.dart';
-import 'status_badge.dart';
+import 'status_chip.dart';
 
 class PipelineCard extends StatelessWidget {
   const PipelineCard({
@@ -16,11 +17,17 @@ class PipelineCard extends StatelessWidget {
   final bool canRetry;
   final VoidCallback? onRetry;
 
-  Color get _statusColor => switch (pipeline.status) {
-        PipelineStatus.succeeded => const Color(0xFF16845B),
-        PipelineStatus.running => const Color(0xFF2563EB),
-        PipelineStatus.failed => const Color(0xFFDC4242),
+  StatusTone get _statusTone => switch (pipeline.status) {
+        PipelineStatus.succeeded => StatusTone.success,
+        PipelineStatus.running => StatusTone.running,
+        PipelineStatus.failed => StatusTone.failed,
       };
+
+  Color _statusColor(BuildContext context) {
+    return Theme.of(context)
+        .extension<StatusColors>()!
+        .forTone(_statusTone);
+  }
 
   IconData get _statusIcon => switch (pipeline.status) {
         PipelineStatus.succeeded => Icons.check_circle_outline,
@@ -38,7 +45,7 @@ class PipelineCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(_statusIcon, color: _statusColor),
+                Icon(_statusIcon, color: _statusColor(context)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -48,9 +55,9 @@ class PipelineCard extends StatelessWidget {
                         ),
                   ),
                 ),
-                StatusBadge(
+                StatusChip(
                   label: pipeline.status.label,
-                  color: _statusColor,
+                  tone: _statusTone,
                 ),
               ],
             ),

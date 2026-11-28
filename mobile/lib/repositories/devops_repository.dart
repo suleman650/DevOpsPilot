@@ -17,13 +17,21 @@ abstract interface class DevOpsRepository {
 
   Future<List<Pipeline>> getPipelines();
 
+  Future<Pipeline> getPipeline(String pipelineId);
+
   Future<List<Deployment>> getDeployments();
 
   Future<List<ServiceHealth>> getServiceHealth();
 
   Future<List<DevOpsAlert>> getAlerts();
 
-  Future<List<LogEntry>> getLogs();
+  Future<String> acknowledgeAlert(String alertId);
+
+  Future<List<LogEntry>> getLogs({
+    String? service,
+    String? level,
+    String? q,
+  });
 
   Future<String> retryPipeline(String pipelineId);
 

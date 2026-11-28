@@ -16,6 +16,7 @@ class DevOpsAlert {
     required this.service,
     required this.severity,
     required this.createdAt,
+    required this.acknowledged,
   });
 
   final String id;
@@ -24,4 +25,5 @@ class DevOpsAlert {
   final String service;
   final AlertSeverity severity;
   final DateTime createdAt;
+  final bool acknowledged;
 }

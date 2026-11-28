@@ -8,6 +8,20 @@ extension PipelineStatusLabel on PipelineStatus {
       };
 }
 
+enum PipelineStageStatus { succeeded, running, failed, pending, skipped }
+
+class PipelineStage {
+  const PipelineStage({
+    required this.name,
+    required this.status,
+    required this.duration,
+  });
+
+  final String name;
+  final PipelineStageStatus status;
+  final String duration;
+}
+
 class Pipeline {
   const Pipeline({
     required this.id,
@@ -16,6 +30,7 @@ class Pipeline {
     required this.status,
     required this.updatedAt,
     required this.duration,
+    required this.stages,
   });
 
   final String id;
@@ -24,4 +39,5 @@ class Pipeline {
   final PipelineStatus status;
   final DateTime updatedAt;
   final String duration;
+  final List<PipelineStage> stages;
 }

@@ -1,19 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/log_entry.dart';
 import '../providers/devops_provider.dart';
+import '../theme/status_colors.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/error_state.dart';
 import '../widgets/formatters.dart';
-import '../widgets/status_badge.dart';
+import '../widgets/loading_skeleton.dart';
+import '../widgets/status_chip.dart';
 
 class LogsScreen extends StatelessWidget {
   const LogsScreen({super.key});
 
-  Color _colorFor(LogLevel level) => switch (level) {
-        LogLevel.info => const Color(0xFF2563EB),
-        LogLevel.warning => const Color(0xFFCA7A14),
-        LogLevel.error => const Color(0xFFDC4242),
+  StatusTone _toneFor(LogLevel level) => switch (level) {
+        LogLevel.info => StatusTone.info,
+        LogLevel.warning => StatusTone.warning,
+        LogLevel.error => StatusTone.failed,
       };
 
   @override
@@ -33,46 +36,54 @@ class LogsScreen extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 12),
-              if (provider.logs.isEmpty)
+              if (provider.logs.isEmpty && provider.isLoading)
+                const LoadingSkeleton()
+              else if (provider.logs.isEmpty && provider.errorMessage != null)
+                ErrorState(
+                  message: provider.errorMessage!,
+                  onRetry: provider.refresh,
+                )
+              else if (provider.logs.isEmpty)
                 const EmptyState(message: 'No log entries to show.'),
-              ...provider.logs.map(
-                (entry) {
-                  final color = _colorFor(entry.level);
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              StatusBadge(
-                                label: entry.level.label,
-                                color: color,
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                entry.service,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelLarge
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                              const Spacer(),
-                              Text(
-                                formatTime(entry.timestamp),
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(entry.message),
-                        ],
+              if (provider.logs.isNotEmpty)
+                ...provider.logs.map(
+                  (entry) {
+                    final tone = _toneFor(entry.level);
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                StatusChip(
+                                  label: entry.level.label,
+                                  tone: tone,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  entry.service,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  formatTime(entry.timestamp),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text(entry.message),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
+                    );
+                  },
+                ),
             ],
           ),
         );

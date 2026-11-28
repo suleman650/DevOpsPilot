@@ -53,7 +53,7 @@ class HttpDevOpsRepository implements DevOpsRepository {
   }) async {
     final response = await _request(
       'POST',
-      '/users/login',
+      '/auth/login',
       authenticated: false,
       body: {'email': email.trim(), 'password': password},
     );
@@ -77,6 +77,17 @@ class HttpDevOpsRepository implements DevOpsRepository {
   }
 
   @override
+  Future<Pipeline> getPipeline(String pipelineId) async {
+    final response = await _request(
+      'GET',
+      '/pipelines/${Uri.encodeComponent(pipelineId)}',
+    );
+    return _parsePipeline(
+      _asObject(_decodeJson(response.body, 'pipeline response')),
+    );
+  }
+
+  @override
   Future<List<Deployment>> getDeployments() {
     return _getList('/deployments', _parseDeployment);
   }
@@ -92,8 +103,29 @@ class HttpDevOpsRepository implements DevOpsRepository {
   }
 
   @override
-  Future<List<LogEntry>> getLogs() {
-    return _getList('/logs', _parseLogEntry);
+  Future<String> acknowledgeAlert(String alertId) async {
+    final response = await _request(
+      'POST',
+      '/alerts/${Uri.encodeComponent(alertId)}/ack',
+    );
+    return _actionMessage(response, 'Alert acknowledgement accepted.');
+  }
+
+  @override
+  Future<List<LogEntry>> getLogs({
+    String? service,
+    String? level,
+    String? q,
+  }) {
+    final query = <String, String>{
+      if (service != null && service.trim().isNotEmpty)
+        'service': service.trim(),
+      if (level != null && level.trim().isNotEmpty) 'level': level.trim(),
+      if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+    };
+    final queryString =
+        query.isEmpty ? '' : '?${Uri(queryParameters: query).query}';
+    return _getList('/logs$queryString', _parseLogEntry);
   }
 
   @override
@@ -247,12 +279,47 @@ class HttpDevOpsRepository implements DevOpsRepository {
       'failed' => PipelineStatus.failed,
       final value => throw FormatException('Unknown pipeline status: $value'),
     };
+    final stagesValue = json['stages'];
+    if (stagesValue is! List) {
+      throw const FormatException('stages must be a JSON array.');
+    }
+    final stages = stagesValue
+        .map((stage) => _parsePipelineStage(
+              _asObject(stage, context: 'pipeline stage'),
+            ))
+        .toList(growable: false);
+    const expectedStageNames = ['test', 'build', 'scan', 'registry', 'deploy'];
+    if (stages.length != expectedStageNames.length ||
+        stages.map((stage) => stage.name).join(',') !=
+            expectedStageNames.join(',')) {
+      throw const FormatException(
+        'stages must contain test, build, scan, registry, and deploy in order.',
+      );
+    }
+
     return Pipeline(
       id: _requiredId(json, 'id'),
       name: _requiredString(json, 'name'),
       branch: _requiredString(json, 'branch'),
       status: status,
       updatedAt: _requiredDateTime(json, 'updatedAt'),
+      duration: _requiredString(json, 'duration'),
+      stages: stages,
+    );
+  }
+
+  PipelineStage _parsePipelineStage(Map<String, dynamic> json) {
+    final status = switch (_requiredString(json, 'status').toLowerCase()) {
+      'succeeded' => PipelineStageStatus.succeeded,
+      'running' => PipelineStageStatus.running,
+      'failed' => PipelineStageStatus.failed,
+      'pending' => PipelineStageStatus.pending,
+      'skipped' => PipelineStageStatus.skipped,
+      final value => throw FormatException('Unknown pipeline stage status: $value'),
+    };
+    return PipelineStage(
+      name: _requiredString(json, 'name'),
+      status: status,
       duration: _requiredString(json, 'duration'),
     );
   }
@@ -309,6 +376,7 @@ class HttpDevOpsRepository implements DevOpsRepository {
       service: _requiredString(json, 'service'),
       severity: severity,
       createdAt: _requiredDateTime(json, 'createdAt'),
+      acknowledged: _requiredBool(json, 'acknowledged'),
     );
   }
 
@@ -339,6 +407,12 @@ class HttpDevOpsRepository implements DevOpsRepository {
     if (value is String && value.isNotEmpty) return value;
     if (value is num) return value.toString();
     throw FormatException('$key must be a non-empty string or number.');
+  }
+
+  bool _requiredBool(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value is bool) return value;
+    throw FormatException('$key must be a boolean.');
   }
 
   DateTime _requiredDateTime(Map<String, dynamic> json, String key) {

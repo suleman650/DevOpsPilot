@@ -1,19 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/alert.dart';
 import '../providers/devops_provider.dart';
+import '../theme/status_colors.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/error_state.dart';
 import '../widgets/formatters.dart';
-import '../widgets/status_badge.dart';
+import '../widgets/loading_skeleton.dart';
+import '../widgets/status_chip.dart';
 
 class AlertsScreen extends StatelessWidget {
   const AlertsScreen({super.key});
 
-  Color _colorFor(AlertSeverity severity) => switch (severity) {
-        AlertSeverity.info => const Color(0xFF2563EB),
-        AlertSeverity.warning => const Color(0xFFCA7A14),
-        AlertSeverity.critical => const Color(0xFFDC4242),
+  StatusTone _toneFor(AlertSeverity severity) => switch (severity) {
+        AlertSeverity.info => StatusTone.info,
+        AlertSeverity.warning => StatusTone.warning,
+        AlertSeverity.critical => StatusTone.failed,
       };
 
   IconData _iconFor(AlertSeverity severity) => switch (severity) {
@@ -39,7 +42,15 @@ class AlertsScreen extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 12),
-              if (provider.alerts.isEmpty)
+              if (provider.alerts.isEmpty && provider.isLoading)
+                const LoadingSkeleton()
+              else if (provider.alerts.isEmpty &&
+                  provider.errorMessage != null)
+                ErrorState(
+                  message: provider.errorMessage!,
+                  onRetry: provider.refresh,
+                )
+              else if (provider.alerts.isEmpty)
                 const EmptyState(
                   message: 'You are all caught up. No active alerts.',
                   icon: Icons.notifications_none,
@@ -47,7 +58,10 @@ class AlertsScreen extends StatelessWidget {
               else
                 ...provider.alerts.map(
                   (alert) {
-                    final color = _colorFor(alert.severity);
+                    final tone = _toneFor(alert.severity);
+                    final color = Theme.of(context)
+                        .extension<StatusColors>()!
+                        .forTone(tone);
                     return Card(
                       child: ListTile(
                         contentPadding: const EdgeInsets.all(16),
@@ -66,9 +80,9 @@ class AlertsScreen extends StatelessWidget {
                             '${formatDateTime(alert.createdAt)}',
                           ),
                         ),
-                        trailing: StatusBadge(
+                        trailing: StatusChip(
                           label: alert.severity.label,
-                          color: color,
+                          tone: tone,
                         ),
                         isThreeLine: true,
                       ),

@@ -9,11 +9,44 @@ import 'package:devopspilot_app/models/user_role.dart';
 import 'package:devopspilot_app/providers/devops_provider.dart';
 import 'package:devopspilot_app/repositories/devops_repository.dart';
 import 'package:devopspilot_app/repositories/mock_devops_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  test('mock repository returns complete API-contract models', () async {
+    final repository = MockDevOpsRepository(
+      now: DateTime.utc(2026, 11, 28, 11, 30),
+    );
+
+    final pipelines = await repository.getPipelines();
+    expect(
+      pipelines.every(
+        (pipeline) =>
+            pipeline.stages.map((stage) => stage.name).join(',') ==
+            'test,build,scan,registry,deploy',
+      ),
+      isTrue,
+    );
+    expect(
+      await repository.getPipeline('pipe-1048'),
+      same(pipelines.first),
+    );
+
+    final filteredLogs = await repository.getLogs(
+      service: 'orders',
+      level: 'warning',
+      q: 'LATENCY',
+    );
+    expect(filteredLogs.map((entry) => entry.id), ['log-901']);
+
+    await repository.acknowledgeAlert('alert-510');
+    final acknowledged = (await repository.getAlerts())
+        .firstWhere((alert) => alert.id == 'alert-510');
+    expect(acknowledged.acknowledged, isTrue);
+    repository.dispose();
+  });
+
   testWidgets('signs in and opens the dashboard', (tester) async {
     final provider = DevOpsProvider(repository: _TestRepository());
     await provider.initialize();
@@ -38,6 +71,69 @@ void main() {
 
     expect(find.text('Your platform at a glance'), findsOneWidget);
     expect(find.text('Admin'), findsOneWidget);
+  });
+
+  testWidgets('theme toggle switches between light and dark modes',
+      (tester) async {
+    final provider = DevOpsProvider(repository: _TestRepository());
+    await provider.initialize();
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: const DevOpsPilotApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.light);
+    await tester.tap(find.byTooltip('Switch to dark mode'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.dark);
+  });
+
+  testWidgets('dashboard switches navigation layouts without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final provider = DevOpsProvider(
+      repository: _TestRepository(),
+      demoRepository: MockDevOpsRepository(),
+    );
+    await provider.initialize();
+    await provider.enterDemoMode(role: UserRole.viewer);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: const DevOpsPilotApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.text('DevOpsPilot'), findsOneWidget);
+    expect(find.text('Viewer • Demo'), findsOneWidget);
+    expect(find.byTooltip('Sign out'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = const Size(1365, 900);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('Health'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to DevOpsPilot'), findsOneWidget);
   });
 
   testWidgets('admin demo preview shows sample data and admin actions',
@@ -131,6 +227,10 @@ class _TestRepository implements DevOpsRepository {
   Future<List<Pipeline>> getPipelines() async => const [];
 
   @override
+  Future<Pipeline> getPipeline(String pipelineId) async =>
+      throw StateError('No pipeline fixture is configured.');
+
+  @override
   Future<List<Deployment>> getDeployments() async => const [];
 
   @override
@@ -140,7 +240,16 @@ class _TestRepository implements DevOpsRepository {
   Future<List<DevOpsAlert>> getAlerts() async => const [];
 
   @override
-  Future<List<LogEntry>> getLogs() async => const [];
+  Future<String> acknowledgeAlert(String alertId) async =>
+      'Alert acknowledged.';
+
+  @override
+  Future<List<LogEntry>> getLogs({
+    String? service,
+    String? level,
+    String? q,
+  }) async =>
+      const [];
 
   @override
   Future<String> retryPipeline(String pipelineId) async => 'Retry queued.';
