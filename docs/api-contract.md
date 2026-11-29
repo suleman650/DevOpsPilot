@@ -73,6 +73,7 @@ All fields shown below are required unless stated otherwise.
 | `id` | string or number | Stable pipeline identifier; the app normalizes it to a string. |
 | `name` | string | Human-readable pipeline name. |
 | `branch` | string | Source branch. |
+| `commitMessage` | string | Commit message associated with this pipeline run. |
 | `status` | string | `succeeded`, `running`, or `failed`. |
 | `updatedAt` | string | ISO-8601 time of the most recent pipeline update. |
 | `duration` | string | Elapsed or total duration, formatted for display. |
@@ -89,6 +90,7 @@ Example:
   "id": "pipe-1048",
   "name": "Production release",
   "branch": "main",
+  "commitMessage": "Release v1.8.2 to production",
   "status": "succeeded",
   "updatedAt": "2026-11-28T11:20:00Z",
   "duration": "2m 14s",
@@ -113,6 +115,10 @@ Example:
 | `status` | string | `succeeded`, `inProgress`, `failed`, or `rolledBack`. |
 | `deployedAt` | string | ISO-8601 deployment or rollback time. |
 
+The app marks the latest successful deployment for each service and environment
+as `Current`. A rollback restores a previously deployed version in that same
+service and environment.
+
 ```json
 {
   "id": "dep-2091",
@@ -132,14 +138,22 @@ Example:
 | `status` | string | `healthy`, `degraded`, or `down`. |
 | `latencyMs` | non-negative number | Latest measured latency in milliseconds. |
 | `uptime` | string | Uptime percentage formatted for display, such as `"99.98%"`. |
+| `replicas` | non-negative integer | Number of service replicas currently running. |
+| `lastRestart` | string | ISO-8601 time of the most recent service restart. |
+| `cpuHistory` | array of percentages | CPU utilization samples from oldest to newest, each from 0 to 100. |
+| `memoryHistory` | array of percentages | Memory utilization samples from oldest to newest, each from 0 to 100. |
 | `lastChecked` | string | ISO-8601 time of the latest health check. |
 
 ```json
 {
-  "name": "Orders API",
+  "name": "Orders",
   "status": "degraded",
   "latencyMs": 248,
   "uptime": "98.72%",
+  "replicas": 2,
+  "lastRestart": "2026-11-28T10:35:00Z",
+  "cpuHistory": [42, 48, 51, 64, 70, 76, 83, 87],
+  "memoryHistory": [62, 65, 68, 72, 76, 81, 86, 89],
   "lastChecked": "2026-11-28T11:21:03Z"
 }
 ```
@@ -272,10 +286,14 @@ Returns an array of service-health objects:
 ```json
 [
   {
-    "name": "Orders API",
+    "name": "Orders",
     "status": "degraded",
     "latencyMs": 248,
     "uptime": "98.72%",
+    "replicas": 2,
+    "lastRestart": "2026-11-28T10:35:00Z",
+    "cpuHistory": [42, 48, 51, 64, 70, 76, 83, 87],
+    "memoryHistory": [62, 65, 68, 72, 76, 81, 86, 89],
     "lastChecked": "2026-11-28T11:21:03Z"
   }
 ]

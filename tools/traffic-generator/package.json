@@ -1,0 +1,9 @@
+{
+  "name": "devopspilot-traffic-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local demo traffic for the DevOpsPilot services",
+  "scripts": {
+    "start": "node index.js"
+  }
+}

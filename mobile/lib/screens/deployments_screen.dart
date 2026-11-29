@@ -6,6 +6,7 @@ import '../providers/devops_provider.dart';
 import '../widgets/confirm_action_dialog.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_state.dart';
+import '../widgets/app_page_header.dart';
 import '../widgets/formatters.dart';
 import '../widgets/loading_skeleton.dart';
 import '../widgets/status_chip.dart';
@@ -29,15 +30,13 @@ class DeploymentsScreen extends StatelessWidget {
           onRefresh: provider.refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
             children: [
-              Text(
-                'A timeline of recent releases across your environments.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+              const AppPageHeader(
+                title: 'Deployments',
+                description:
+                    'A timeline of recent releases across your environments.',
               ),
-              const SizedBox(height: 12),
               if (provider.deployments.isEmpty && provider.isLoading)
                 const LoadingSkeleton()
               else if (provider.deployments.isEmpty &&
@@ -49,8 +48,16 @@ class DeploymentsScreen extends StatelessWidget {
               else if (provider.deployments.isEmpty)
                 const EmptyState(message: 'No deployments to show.')
               else
-                ...provider.deployments.map(
-                  (deployment) => Card(
+                ...provider.deployments.map((deployment) {
+                  final isCurrent = isCurrentDeployment(
+                    provider.deployments,
+                    deployment,
+                  );
+                  final canRollback = provider.isAdmin &&
+                      !provider.isLoading &&
+                      isRollbackEligible(provider.deployments, deployment);
+
+                  return Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -72,54 +79,72 @@ class DeploymentsScreen extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      deployment.service,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            deployment.service,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleSmall
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                        ),
+                                        if (isCurrent) ...[
+                                          const SizedBox(width: 6),
+                                          const StatusChip(
+                                            label: 'Current',
+                                            tone: StatusTone.success,
+                                          ),
+                                        ],
+                                      ],
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: 6),
+                                    Text('Version: ${deployment.version}'),
                                     Text(
-                                      '${deployment.version} • '
-                                      '${deployment.environment}',
+                                      'Environment: ${deployment.environment}',
                                     ),
                                   ],
                                 ),
-                              ),
-                              StatusChip(
-                                label: deployment.status.label,
-                                tone: _toneFor(deployment.status),
                               ),
                             ],
                           ),
                           const SizedBox(height: 12),
                           Row(
                             children: [
+                              StatusChip(
+                                label: deployment.status.label,
+                                tone: _toneFor(deployment.status),
+                              ),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  formatDateTime(deployment.deployedAt),
+                                  'Time: ${formatDateTime(deployment.deployedAt)}',
+                                  maxLines: 2,
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ),
-                              if (provider.isAdmin &&
-                                  !provider.isLoading &&
-                                  deployment.status !=
-                                      DeploymentStatus.rolledBack)
-                                TextButton.icon(
-                                  onPressed: () => _rollbackDeployment(
-                                    context,
-                                    deployment,
-                                  ),
-                                  icon: const Icon(Icons.undo),
-                                  label: const Text('Rollback'),
-                                ),
                             ],
                           ),
+                          if (canRollback)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () => _rollbackDeployment(
+                                  context,
+                                  deployment,
+                                ),
+                                icon: const Icon(Icons.undo),
+                                label: const Text('Rollback'),
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                  ),
-                ),
+                  );
+                }),
             ],
           ),
         );
@@ -135,18 +160,16 @@ Future<void> _rollbackDeployment(
   final confirmed = await confirmAction(
     context: context,
     title: 'Roll back deployment?',
-    message:
-        'Roll back ${deployment.service} ${deployment.version} in '
-        '${deployment.environment}?',
+    message: 'Restore ${deployment.version} of ${deployment.service} to '
+        '${deployment.environment}? The current version will be replaced.',
     confirmLabel: 'Rollback',
   );
   if (!confirmed || !context.mounted) return;
 
   late final String result;
   try {
-    result = await context
-        .read<DevOpsProvider>()
-        .rollbackDeployment(deployment.id);
+    result =
+        await context.read<DevOpsProvider>().rollbackDeployment(deployment.id);
   } on Exception catch (error) {
     if (!context.mounted) return;
     showActionResult(context, 'Rollback failed: $error');

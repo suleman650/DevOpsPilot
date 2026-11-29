@@ -27,6 +27,7 @@ class Pipeline {
     required this.id,
     required this.name,
     required this.branch,
+    required this.commitMessage,
     required this.status,
     required this.updatedAt,
     required this.duration,
@@ -36,6 +37,7 @@ class Pipeline {
   final String id;
   final String name;
   final String branch;
+  final String commitMessage;
   final PipelineStatus status;
   final DateTime updatedAt;
   final String duration;

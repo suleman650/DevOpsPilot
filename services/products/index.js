@@ -48,6 +48,8 @@ if (!Number.isInteger(servicePort) || servicePort < 1 || servicePort > 65535) {
   throw new Error("PORT must be an integer between 1 and 65535");
 }
 
+const corsOrigin = process.env.CORS_ORIGIN || "http://localhost:8081";
+
 const pool = new Pool({
   host: process.env.DB_HOST,
   port: databasePort,
@@ -64,6 +66,13 @@ function serializeProduct(product) {
   return { ...product, price: Number(product.price) };
 }
 
+app.use((req, res, next) => {
+  res.set("Access-Control-Allow-Origin", corsOrigin);
+  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.vary("Origin");
+  next();
+});
 app.use(express.json({ limit: "100kb" }));
 app.use((req, res, next) => {
   const start = process.hrtime.bigint();
@@ -80,6 +89,12 @@ app.use((req, res, next) => {
     );
   });
   next();
+});
+app.use((req, res, next) => {
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+  return next();
 });
 
 app.get("/health", async (req, res, next) => {

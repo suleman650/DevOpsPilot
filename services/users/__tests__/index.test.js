@@ -4,6 +4,7 @@ process.env.DB_NAME = "users_test";
 process.env.DB_USER = "users_test";
 process.env.DB_PASSWORD = "users_test";
 process.env.JWT_SECRET = "test-only-jwt-secret-at-least-32-characters";
+process.env.CORS_ORIGIN = "http://localhost:8081";
 
 const request = require("supertest");
 const bcrypt = require("bcrypt");
@@ -14,6 +15,22 @@ afterEach(() => {
 });
 
 describe("Users service endpoints", () => {
+  test("OPTIONS preflight allows storefront JSON requests", async () => {
+    const response = await request(app)
+      .options("/users/login")
+      .set("Origin", "http://localhost:8081")
+      .set("Access-Control-Request-Method", "POST")
+      .set("Access-Control-Request-Headers", "content-type");
+
+    expect(response.status).toBe(204);
+    expect(response.headers["access-control-allow-origin"]).toBe(
+      "http://localhost:8081",
+    );
+    expect(response.headers["access-control-allow-headers"]).toContain(
+      "Content-Type",
+    );
+  });
+
   test("GET /health reports that the service is running", async () => {
     const response = await request(app).get("/health");
 

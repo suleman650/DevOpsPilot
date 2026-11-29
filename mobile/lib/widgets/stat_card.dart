@@ -8,6 +8,7 @@ class StatCard extends StatelessWidget {
     required this.value,
     required this.icon,
     this.tone = StatusTone.info,
+    this.width = 158,
     super.key,
   });
 
@@ -15,13 +16,14 @@ class StatCard extends StatelessWidget {
   final String value;
   final IconData icon;
   final StatusTone tone;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<StatusColors>()!;
     final color = colors.forTone(tone);
     return SizedBox(
-      width: 158,
+      width: width,
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16),

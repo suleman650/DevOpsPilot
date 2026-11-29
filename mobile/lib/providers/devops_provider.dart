@@ -33,6 +33,13 @@ class DevOpsProvider extends ChangeNotifier {
 
   bool get isAdmin => role == UserRole.admin;
 
+  void clearLoginMessages() {
+    if (loginError == null && errorMessage == null) return;
+    loginError = null;
+    errorMessage = null;
+    notifyListeners();
+  }
+
   List<Pipeline> pipelines = const [];
   List<Deployment> deployments = const [];
   List<ServiceHealth> services = const [];
@@ -202,7 +209,7 @@ class DevOpsProvider extends ChangeNotifier {
     if (!isAdmin) return 'Rollback denied: admin access is required.';
 
     final index = deployments.indexWhere((item) => item.id == deploymentId);
-    if (index < 0 || deployments[index].status == DeploymentStatus.rolledBack) {
+    if (index < 0 || !isRollbackEligible(deployments, deployments[index])) {
       return 'Rollback unavailable: deployment is not eligible.';
     }
 
@@ -220,6 +227,35 @@ class DevOpsProvider extends ChangeNotifier {
       return result;
     } on Exception catch (error) {
       errorMessage = 'Rollback failed: $error';
+      rethrow;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String> acknowledgeAlert(String alertId) async {
+    if (!isAdmin) return 'Acknowledgement denied: admin access is required.';
+
+    final index = alerts.indexWhere((item) => item.id == alertId);
+    if (index < 0 || alerts[index].acknowledged) {
+      return 'Acknowledgement unavailable for alert $alertId.';
+    }
+
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      final result = await _repository.acknowledgeAlert(alertId);
+      try {
+        alerts = await _repository.getAlerts();
+      } on Exception catch (error) {
+        errorMessage =
+            'Acknowledgement completed, but alerts could not be refreshed: $error';
+      }
+      return result;
+    } on Exception catch (error) {
+      errorMessage = 'Acknowledgement failed: $error';
       rethrow;
     } finally {
       isLoading = false;

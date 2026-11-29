@@ -8,12 +8,14 @@ import 'status_chip.dart';
 class PipelineCard extends StatelessWidget {
   const PipelineCard({
     required this.pipeline,
+    required this.onTap,
     this.canRetry = false,
     this.onRetry,
     super.key,
   });
 
   final Pipeline pipeline;
+  final VoidCallback onTap;
   final bool canRetry;
   final VoidCallback? onRetry;
 
@@ -24,9 +26,7 @@ class PipelineCard extends StatelessWidget {
       };
 
   Color _statusColor(BuildContext context) {
-    return Theme.of(context)
-        .extension<StatusColors>()!
-        .forTone(_statusTone);
+    return Theme.of(context).extension<StatusColors>()!.forTone(_statusTone);
   }
 
   IconData get _statusIcon => switch (pipeline.status) {
@@ -38,54 +38,80 @@ class PipelineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(_statusIcon, color: _statusColor(context)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    pipeline.name,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+      child: Column(
+        children: [
+          InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(_statusIcon, color: _statusColor(context)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          pipeline.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      StatusChip(
+                        label: pipeline.status.label,
+                        tone: _statusTone,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        'Branch: ${pipeline.branch}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Text(
+                        'Duration: ${pipeline.duration}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    pipeline.commitMessage,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    formatDateTime(pipeline.updatedAt),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   ),
-                ),
-                StatusChip(
-                  label: pipeline.status.label,
-                  tone: _statusTone,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${pipeline.id}  •  ${pipeline.branch}  •  ${pipeline.duration}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              formatDateTime(pipeline.updatedAt),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
-            if (canRetry && pipeline.status == PipelineStatus.failed) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
+                ],
               ),
-            ],
-          ],
-        ),
+            ),
+          ),
+          if (canRetry && pipeline.status == PipelineStatus.failed)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ),
+        ],
       ),
     );
   }

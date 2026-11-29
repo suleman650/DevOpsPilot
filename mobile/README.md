@@ -1,12 +1,13 @@
 # DevOpsPilot mobile app
 
-The Flutter app is named `devopspilot_app`. It uses Provider for UI state and an
-HTTP repository for the configured REST API. JWTs are stored with
+The Flutter package is named `devopspilot_app`; its displayed app name is
+**DevOpsPilot**. The app uses Provider for UI state and an HTTP repository for
+the configured REST API. JWTs are stored with
 `flutter_secure_storage`; credentials and tokens are not written to app config
 or logs.
 
-To explore the complete interface without an API, use **Preview as Admin** or
-**Preview as Viewer** on the Login screen. Demo preview loads sample monitoring
+To explore the complete interface without an API, use **Demo Admin** or
+**Demo Viewer** on the Login screen. Demo preview loads sample monitoring
 data locally and makes no network requests. Admin preview enables mock Retry and
 Rollback actions; Viewer preview remains read-only. Real sign-in continues to
 use the configured HTTP API.
@@ -42,6 +43,9 @@ the pipeline, deployment, service-health, alert, and log routes require a
 gateway/backend implementation before those screens can load successfully.
 API and configuration failures are shown in the app, and users can retry data
 loading.
+
+The web app uses a branded splash screen and the DevOpsPilot SVG app icon from
+`web/icons/devopspilot.svg`.
 
 ## Roles and actions
 

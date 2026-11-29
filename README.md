@@ -8,6 +8,8 @@ for deploying and monitoring a PostgreSQL-backed microservices application.
 - **Users**: Node.js and Express service
 - **Products**: Node.js and Express service
 - **Orders**: Node.js and Express service
+- **Storefront**: static HTML, CSS, and JavaScript served by nginx at
+  `http://localhost:8081`
 
 The mobile monitoring application is located in `mobile/`. Project documentation
 and infrastructure resources will be maintained under `docs/`.
@@ -19,6 +21,9 @@ services/
   users/
   products/
   orders/
+frontend/
+tools/
+  traffic-generator/
 mobile/
 docs/
 CONTEXT.md
@@ -43,6 +48,11 @@ The services wait for PostgreSQL to become healthy before starting. Orders
 reaches Products at `http://products:3001` over the Compose network. PostgreSQL
 data is stored in the `postgres_data` named volume. The sample `.env` values
 are for local development; change the passwords and JWT secret outside it.
+
+Open the storefront at `http://localhost:8081`. Its nginx container serves the
+static frontend and proxies `/api` requests to the Users, Products, and Orders
+services. `CORS_ORIGIN` in `.env` controls the origin allowed by those APIs
+(default: `http://localhost:8081`).
 
 Run the following in a second PowerShell window to exercise every HTTP endpoint.
 It creates a test user and product, then uses them to create and retrieve an

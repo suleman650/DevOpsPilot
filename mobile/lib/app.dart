@@ -5,7 +5,7 @@ import 'providers/devops_provider.dart';
 import 'screens/dashboard_shell.dart';
 import 'screens/login_screen.dart';
 import 'theme/app_theme.dart';
-import 'widgets/loading_skeleton.dart';
+import 'widgets/app_splash_screen.dart';
 
 class DevOpsPilotApp extends StatefulWidget {
   const DevOpsPilotApp({super.key});
@@ -35,13 +35,8 @@ class _DevOpsPilotAppState extends State<DevOpsPilotApp> {
       home: Consumer<DevOpsProvider>(
         builder: (context, provider, _) {
           if (provider.isInitializing) {
-            return const Scaffold(
-              body: SafeArea(
-                child: Padding(
-                  padding: EdgeInsets.all(20),
-                  child: LoadingSkeleton(),
-                ),
-              ),
+            return const AppSplashScreen(
+              message: 'Restoring your session…',
             );
           }
           return provider.isAuthenticated

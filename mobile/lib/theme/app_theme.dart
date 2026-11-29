@@ -53,16 +53,20 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: scheme.surfaceContainerLow,
-        elevation: 0,
-        margin: const EdgeInsets.only(bottom: 12),
+        elevation: 1,
+        shadowColor: scheme.shadow.withValues(alpha: 0.08),
+        surfaceTintColor: Colors.transparent,
+        margin: const EdgeInsets.only(bottom: 16),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerLow,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: outline,
         enabledBorder: outline,
         focusedBorder: outline.copyWith(

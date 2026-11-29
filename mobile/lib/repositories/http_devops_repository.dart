@@ -183,8 +183,8 @@ class HttpDevOpsRepository implements DevOpsRepository {
 
     final streamedResponse =
         await _client.send(request).timeout(_requestTimeout);
-    final response =
-        await http.Response.fromStream(streamedResponse).timeout(_requestTimeout);
+    final response = await http.Response.fromStream(streamedResponse)
+        .timeout(_requestTimeout);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       if (response.statusCode == 401 && authenticated) {
         await _secureStorage.delete(key: _tokenKey);
@@ -301,6 +301,7 @@ class HttpDevOpsRepository implements DevOpsRepository {
       id: _requiredId(json, 'id'),
       name: _requiredString(json, 'name'),
       branch: _requiredString(json, 'branch'),
+      commitMessage: _requiredString(json, 'commitMessage'),
       status: status,
       updatedAt: _requiredDateTime(json, 'updatedAt'),
       duration: _requiredString(json, 'duration'),
@@ -315,7 +316,8 @@ class HttpDevOpsRepository implements DevOpsRepository {
       'failed' => PipelineStageStatus.failed,
       'pending' => PipelineStageStatus.pending,
       'skipped' => PipelineStageStatus.skipped,
-      final value => throw FormatException('Unknown pipeline stage status: $value'),
+      final value =>
+        throw FormatException('Unknown pipeline stage status: $value'),
     };
     return PipelineStage(
       name: _requiredString(json, 'name'),
@@ -353,13 +355,37 @@ class HttpDevOpsRepository implements DevOpsRepository {
     if (latency is! num || !latency.isFinite || latency < 0) {
       throw const FormatException('latencyMs must be a non-negative number.');
     }
+    final replicas = json['replicas'];
+    if (replicas is! int || replicas < 0) {
+      throw const FormatException('replicas must be a non-negative integer.');
+    }
     return ServiceHealth(
       name: _requiredString(json, 'name'),
       status: status,
       latencyMs: latency.round(),
       uptime: _requiredString(json, 'uptime'),
+      replicas: replicas,
+      lastRestart: _requiredDateTime(json, 'lastRestart'),
+      cpuHistory: _requiredPercentHistory(json, 'cpuHistory'),
+      memoryHistory: _requiredPercentHistory(json, 'memoryHistory'),
       lastChecked: _requiredDateTime(json, 'lastChecked'),
     );
+  }
+
+  List<double> _requiredPercentHistory(
+    Map<String, dynamic> json,
+    String key,
+  ) {
+    final value = json[key];
+    if (value is! List || value.isEmpty) {
+      throw FormatException('$key must be a non-empty array of percentages.');
+    }
+    return value.map((sample) {
+      if (sample is! num || !sample.isFinite || sample < 0 || sample > 100) {
+        throw FormatException('$key values must be between 0 and 100.');
+      }
+      return sample.toDouble();
+    }).toList(growable: false);
   }
 
   DevOpsAlert _parseAlert(Map<String, dynamic> json) {

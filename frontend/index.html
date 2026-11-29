@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f6f3">
+    <title>Fieldnotes Supply — Everyday essentials</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Fieldnotes Supply home">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span class="brand-name">fieldnotes<span> supply</span></span>
+      </a>
+      <a class="account-link" href="#account">Your account <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="page-layout">
+      <section class="shop" aria-labelledby="page-title">
+        <div class="intro">
+          <p class="eyebrow">USEFUL THINGS, WELL MADE</p>
+          <h1 id="page-title">A little better,<br>every day.</h1>
+          <p class="intro-copy">
+            Thoughtful everyday gear for work, home, and everywhere in between.
+          </p>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">THE COLLECTION</p>
+            <h2>Shop the essentials</h2>
+          </div>
+          <button id="refresh-products" class="quiet-button" type="button">Refresh</button>
+        </div>
+        <p id="products-message" class="message" aria-live="polite">Loading the collection…</p>
+        <div id="products-grid" class="products-grid" aria-live="polite"></div>
+      </section>
+
+      <aside id="account" class="account-panel" aria-labelledby="account-title">
+        <div id="auth-view">
+          <p class="eyebrow">WELCOME IN</p>
+          <h2 id="account-title">Your account</h2>
+          <p class="panel-copy">Sign in to place an order, or create an account to get started.</p>
+
+          <div class="auth-tabs" role="tablist" aria-label="Account action">
+            <button id="login-tab" class="auth-tab is-active" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button id="signup-tab" class="auth-tab" type="button" role="tab" aria-selected="false">Create account</button>
+          </div>
+
+          <form id="auth-form">
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72" placeholder="At least 8 characters">
+
+            <button id="auth-submit" class="primary-button" type="submit">Sign in</button>
+          </form>
+          <p id="auth-message" class="message" aria-live="polite"></p>
+        </div>
+
+        <div id="signed-in-view" hidden>
+          <p class="eyebrow">SIGNED IN</p>
+          <h2 id="signed-in-title">Welcome</h2>
+          <p id="signed-in-email" class="panel-copy"></p>
+          <p class="account-note">Choose an item from the collection to place your order.</p>
+          <button id="sign-out" class="quiet-button" type="button">Sign out</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>Fieldnotes Supply</span>
+      <span>Small comforts for everyday work.</span>
+    </footer>
+  </body>
+</html>

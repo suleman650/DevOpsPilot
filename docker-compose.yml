@@ -29,6 +29,7 @@ services:
       DB_USER: ${POSTGRES_USER:-devopspilot}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8081}
     ports:
       - "${USERS_PORT:-3002}:3002"
     depends_on:
@@ -52,6 +53,7 @@ services:
       DB_NAME: devopspilot_products
       DB_USER: ${POSTGRES_USER:-devopspilot}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8081}
     ports:
       - "${PRODUCTS_PORT:-3001}:3001"
     depends_on:
@@ -76,6 +78,7 @@ services:
       DB_USER: ${POSTGRES_USER:-devopspilot}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
       PRODUCTS_URL: http://products:3001
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8081}
     ports:
       - "${ORDERS_PORT:-3003}:3003"
     depends_on:
@@ -89,6 +92,40 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "${FRONTEND_PORT:-8081}:80"
+    depends_on:
+      users:
+        condition: service_healthy
+      products:
+        condition: service_healthy
+      orders:
+        condition: service_healthy
+
+  traffic-generator:
+    build:
+      context: ./tools/traffic-generator
+      dockerfile: Dockerfile
+    environment:
+      USERS_URL: http://users:3002
+      PRODUCTS_URL: http://products:3001
+      ORDERS_URL: http://orders:3003
+      REQUESTS_PER_SECOND: ${REQUESTS_PER_SECOND:-1}
+      TRAFFIC_USER_PASSWORD: ${TRAFFIC_USER_PASSWORD:-}
+    depends_on:
+      users:
+        condition: service_healthy
+      products:
+        condition: service_healthy
+      orders:
+        condition: service_healthy
+    profiles:
+      - demo
 
 volumes:
   postgres_data:

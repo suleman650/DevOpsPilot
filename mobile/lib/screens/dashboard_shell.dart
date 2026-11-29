@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/user_role.dart';
 import '../providers/devops_provider.dart';
+import '../widgets/app_content_frame.dart';
 import '../widgets/theme_toggle_button.dart';
 import 'alerts_screen.dart';
 import 'dashboard_screen.dart';
@@ -133,9 +134,11 @@ class _DashboardShellState extends State<DashboardShell> {
                     ],
                   ),
                 Expanded(
-                  child: IndexedStack(
-                    index: _selectedIndex,
-                    children: _screens,
+                  child: AppContentFrame(
+                    child: IndexedStack(
+                      index: _selectedIndex,
+                      children: _screens,
+                    ),
                   ),
                 ),
               ],

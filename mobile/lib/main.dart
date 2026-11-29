@@ -6,6 +6,8 @@ import 'config/app_config.dart';
 import 'providers/devops_provider.dart';
 import 'repositories/http_devops_repository.dart';
 import 'repositories/mock_devops_repository.dart';
+import 'theme/app_theme.dart';
+import 'widgets/app_splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,32 +82,16 @@ class _BootstrapStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isLoading) ...[
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 20),
-                ],
-                Text(title, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Text(message, textAlign: TextAlign.center),
-                if (onRetry != null) ...[
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: onRetry,
-                    child: const Text('Try again'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+      title: 'DevOpsPilot',
+      debugShowCheckedModeBanner: false,
+      home: AppSplashScreen(
+        title: title,
+        message: message,
+        isLoading: isLoading,
+        onRetry: onRetry,
       ),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
     );
   }
 }

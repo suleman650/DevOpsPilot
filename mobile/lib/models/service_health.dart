@@ -14,6 +14,10 @@ class ServiceHealth {
     required this.status,
     required this.latencyMs,
     required this.uptime,
+    required this.replicas,
+    required this.lastRestart,
+    required this.cpuHistory,
+    required this.memoryHistory,
     required this.lastChecked,
   });
 
@@ -21,5 +25,9 @@ class ServiceHealth {
   final ServiceStatus status;
   final int latencyMs;
   final String uptime;
+  final int replicas;
+  final DateTime lastRestart;
+  final List<double> cpuHistory;
+  final List<double> memoryHistory;
   final DateTime lastChecked;
 }

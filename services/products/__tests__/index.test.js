@@ -3,6 +3,7 @@ process.env.DB_PORT = "5432";
 process.env.DB_NAME = "products_test";
 process.env.DB_USER = "products_test";
 process.env.DB_PASSWORD = "products_test";
+process.env.CORS_ORIGIN = "http://localhost:8081";
 
 const request = require("supertest");
 const { app, pool } = require("../index");
@@ -12,6 +13,19 @@ afterEach(() => {
 });
 
 describe("Products service endpoints", () => {
+  test("OPTIONS preflight allows the storefront origin", async () => {
+    const response = await request(app)
+      .options("/products")
+      .set("Origin", "http://localhost:8081")
+      .set("Access-Control-Request-Method", "GET");
+
+    expect(response.status).toBe(204);
+    expect(response.headers["access-control-allow-origin"]).toBe(
+      "http://localhost:8081",
+    );
+    expect(response.headers["access-control-allow-methods"]).toContain("GET");
+  });
+
   test("GET /health reports database connectivity", async () => {
     jest.spyOn(pool, "query").mockResolvedValue({ rows: [{ "?column?": 1 }] });
 

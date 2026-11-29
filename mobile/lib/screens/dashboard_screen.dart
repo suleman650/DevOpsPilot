@@ -2,16 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/pipeline.dart';
-import '../models/service_health.dart';
 import '../providers/devops_provider.dart';
 import '../widgets/confirm_action_dialog.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_state.dart';
+import '../widgets/app_page_header.dart';
 import '../widgets/loading_skeleton.dart';
 import '../widgets/pipeline_card.dart';
 import '../widgets/section_heading.dart';
 import '../widgets/stat_card.dart';
 import '../theme/status_colors.dart';
+import 'pipeline_detail_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -20,63 +21,80 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<DevOpsProvider>(
       builder: (context, provider, _) {
-        final healthyServices = provider.services
-            .where((service) => service.status == ServiceStatus.healthy)
+        final totalRuns = provider.pipelines.length;
+        final succeededPipelines = provider.pipelines
+            .where((pipeline) => pipeline.status == PipelineStatus.succeeded)
+            .length;
+        final failedPipelines = provider.pipelines
+            .where((pipeline) => pipeline.status == PipelineStatus.failed)
             .length;
         final runningPipelines = provider.pipelines
             .where((pipeline) => pipeline.status == PipelineStatus.running)
             .length;
+        final successRate = totalRuns == 0
+            ? '—'
+            : '${(succeededPipelines * 100 / totalRuns).round()}%';
 
         return RefreshIndicator(
           onRefresh: provider.refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
             children: [
-              Text(
-                'Your platform at a glance',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+              const AppPageHeader(
+                title: 'Your platform at a glance',
+                description: 'A live-looking overview powered by sample data.',
               ),
-              const SizedBox(height: 4),
-              Text(
-                'A live-looking overview powered by sample data.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 16),
               if (provider.isLoading && provider.pipelines.isEmpty)
                 const LoadingSkeleton()
               else ...[
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 0,
-                  children: [
-                    StatCard(
-                      label: 'Pipelines',
-                      value: '${provider.pipelines.length}',
-                      icon: Icons.account_tree_outlined,
-                      tone: StatusTone.info,
-                    ),
-                    StatCard(
-                      label: 'Services healthy',
-                      value: '$healthyServices/${provider.services.length}',
-                      icon: Icons.favorite_border,
-                      tone: StatusTone.success,
-                    ),
-                    StatCard(
-                      label: 'Active alerts',
-                      value: '${provider.alerts.where((alert) => !alert.acknowledged).length}',
-                      icon: Icons.notifications_active_outlined,
-                      tone: StatusTone.warning,
-                    ),
-                  ],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const spacing = 16.0;
+                    final columns =
+                        ((constraints.maxWidth + spacing) / (150 + spacing))
+                            .floor()
+                            .clamp(1, 4);
+                    final cardWidth =
+                        (constraints.maxWidth - spacing * (columns - 1)) /
+                            columns;
+                    return Wrap(
+                      spacing: spacing,
+                      children: [
+                        StatCard(
+                          label: 'Total runs',
+                          value: '$totalRuns',
+                          icon: Icons.account_tree_outlined,
+                          tone: StatusTone.info,
+                          width: cardWidth,
+                        ),
+                        StatCard(
+                          label: 'Success rate',
+                          value: successRate,
+                          icon: Icons.check_circle_outline,
+                          tone: StatusTone.success,
+                          width: cardWidth,
+                        ),
+                        StatCard(
+                          label: 'Failed',
+                          value: '$failedPipelines',
+                          icon: Icons.error_outline,
+                          tone: StatusTone.failed,
+                          width: cardWidth,
+                        ),
+                        StatCard(
+                          label: 'Running',
+                          value: '$runningPipelines',
+                          icon: Icons.autorenew,
+                          tone: StatusTone.running,
+                          width: cardWidth,
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 const SectionHeading('Recent pipelines'),
-                if (provider.pipelines.isEmpty &&
-                    provider.errorMessage != null)
+                if (provider.pipelines.isEmpty && provider.errorMessage != null)
                   ErrorState(
                     message: provider.errorMessage!,
                     onRetry: provider.refresh,
@@ -91,14 +109,14 @@ class DashboardScreen extends StatelessWidget {
                       pipeline: pipeline,
                       canRetry: provider.isAdmin && !provider.isLoading,
                       onRetry: () => _retryPipeline(context, pipeline),
-                    ),
-                  ),
-                if (runningPipelines > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      '$runningPipelines pipeline${runningPipelines == 1 ? '' : 's'} currently running',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                PipelineDetailScreen(pipeline: pipeline),
+                          ),
+                        );
+                      },
                     ),
                   ),
               ],
@@ -119,14 +137,13 @@ Future<void> _retryPipeline(BuildContext context, Pipeline pipeline) async {
   );
   if (!confirmed || !context.mounted) return;
 
-  late final String result;
   try {
-    result = await context.read<DevOpsProvider>().retryPipeline(pipeline.id);
+    final result =
+        await context.read<DevOpsProvider>().retryPipeline(pipeline.id);
+    if (!context.mounted) return;
+    showActionResult(context, result);
   } on Exception catch (error) {
     if (!context.mounted) return;
     showActionResult(context, 'Retry failed: $error');
-    return;
   }
-  if (!context.mounted) return;
-  showActionResult(context, result);
 }

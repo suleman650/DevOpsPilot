@@ -26,3 +26,30 @@ class Deployment {
   final DeploymentStatus status;
   final DateTime deployedAt;
 }
+
+bool isCurrentDeployment(
+  Iterable<Deployment> deployments,
+  Deployment deployment,
+) {
+  Deployment? current;
+  for (final candidate in deployments) {
+    if (candidate.service != deployment.service ||
+        candidate.environment != deployment.environment ||
+        candidate.status != DeploymentStatus.succeeded) {
+      continue;
+    }
+    if (current == null || candidate.deployedAt.isAfter(current.deployedAt)) {
+      current = candidate;
+    }
+  }
+  return current?.id == deployment.id;
+}
+
+bool isRollbackEligible(
+  Iterable<Deployment> deployments,
+  Deployment deployment,
+) {
+  final isDeployedVersion = deployment.status == DeploymentStatus.succeeded ||
+      deployment.status == DeploymentStatus.rolledBack;
+  return isDeployedVersion && !isCurrentDeployment(deployments, deployment);
+}
